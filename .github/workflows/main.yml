@@ -19,9 +19,6 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Generate Android Project Files
         run: |
           mkdir -p gradle/wrapper
@@ -419,51 +416,4 @@ jobs:
                       val image = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
                       val plane = image.planes[0]
                       val buffer = plane.buffer
-                      val pixelStride = plane.pixelStride
-                      val rowStride = plane.rowStride
-                      val rowPadding = rowStride - pixelStride * image.width
-
-                      val bitmap = Bitmap.createBitmap(
-                          image.width + rowPadding / pixelStride,
-                          image.height, Bitmap.Config.ARGB_8888
-                      )
-                      bitmap.copyPixelsFromBuffer(buffer)
-                      image.close()
-
-                      val cropArea = Bitmap.createBitmap(bitmap, bitmap.width / 3, 20, bitmap.width / 3, 140)
-                      val inputImage = InputImage.fromBitmap(cropArea, 0)
-
-                      recognizer.process(inputImage).addOnSuccessListener { visionText ->
-                          val detectedText = visionText.text.trim()
-                          if (detectedText.isNotEmpty()) {
-                              // Siap dihubungkan ke fungsi JS bila diperlukan
-                          }
-                      }
-                  }, null)
-              }
-
-              override fun onDestroy() {
-                  super.onDestroy()
-                  if (::overlayView.isInitialized) windowManager.removeView(overlayView)
-                  virtualDisplay?.release()
-                  mediaProjection?.stop()
-              }
-
-              override fun onBind(intent: Intent?): IBinder? = null
-          }
-          EOF
-
-      - name: Install Gradle CLI
-        uses: gradle/actions/setup-gradle@v3
-
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
-
-      - name: Locate Built APK
-        run: find . -name "*.apk" -print
-
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: MCGGTracker-debug-apk
-          path: "**/*.apk"
+                      val pixelStride = plane.pixel

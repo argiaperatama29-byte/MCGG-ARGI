@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCGG Tracker Pro - Prediksi Lawan Magic Chess: Go Go</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        slate: { 850: '#151e32', 900: '#0f172a', 950: '#080d1a' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #080d1a;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+        @keyframes pulse-border {
+            0%, 100% { border-color: rgba(234, 179, 8, 0.85); box-shadow: 0 0 16px rgba(234, 179, 8, 0.25); }
+            50% { border-color: rgba(234, 179, 8, 0.3); box-shadow: 0 0 5px rgba(234, 179, 8, 0.05); }
+        }
+        .next-target-glow {
+            animation: pulse-border 2s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-yellow-500 selection:text-slate-950">
+
+    <!-- Header Aplikasi -->
+    <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 py-3 shadow-lg">
+        <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-600 flex items-center justify-center text-slate-950 font-extrabold text-lg shadow-md">
+                    ♔
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg leading-tight text-white tracking-tight">MCGG Tracker Pro</h1>
+                    <p class="text-[11px] text-slate-400">Algoritma Siklus + Cooldown + Pop-up & OCR</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <button onclick="openFloatingPopup()" class="px-2.5 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 text-xs font-semibold transition flex items-center gap-1.5" title="Buka jendela pop-up mengambang (PiP)">
+                    <span>🪟</span>
+                    <span class="hidden sm:inline">Pop-up Mengambang</span>
+                </button>
+                <button onclick="openOcrModal()" class="px-2.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-xs font-semibold transition flex items-center gap-1.5" title="Deteksi nama lawan dari layar emulator/game (PC)">
+                    <span>📷</span>
+                    <span class="hidden sm:inline">Scan Nama</span>
+                </button>
+                <button onclick="openHelpModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition" title="Cara Penggunaan">
+                    ❓
+                </button>
+                <button onclick="confirmResetMatch()" class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold transition flex items-center gap-1">
+                    <span>🔄</span>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-5 space-y-5">
+
+        <!-- Panel Kontrol Background Timer & Auto Pop-up Notifikasi -->
+        <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div id="bg-status-dot" class="w-2.5 h-2.5 rounded-full bg-slate-600"></div>
+                <div>
+                    <div class="text-xs font-bold text-slate-200 flex items-center gap-2">
+                        <span>Auto Pop-Up & Background Timer</span>
+                        <span id="bg-timer-display" class="px-2 py-0.5 rounded bg-slate-800 text-yellow-400 font-mono text-xs">Off</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400">Tetap berjalan di background & kirim pop-up notifikasi prediksi ronde berikutnya</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <select id="timer-interval" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-2.5 py-2 focus:outline-none">
+                    <option value="30">30 detik / ronde</option>
+                    <option value="40" selected>40 detik / ronde</option>
+                    <option value="50">50 detik / ronde</option>
+                </select>
+                <button id="btn-bg-toggle" onclick="toggleBackgroundTimer()" class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition">
+                    ▶ Aktifkan
+                </button>
+            </div>
+        </section>
+
+        <!-- Status Ronde & Banner Prediksi -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-800/80">
+                <div>
+                    <span class="text-xs uppercase tracking-wider font-bold text-yellow-500">Status Pertandingan</span>
+                    <div class="flex flex-wrap items-center gap-2 mt-0.5">
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-white" id="round-display">Ronde PvP #1</h2>
+                        <span id="alive-badge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            7 Lawan Aktif
+                        </span>
+                        <span id="clone-warning-badge" class="hidden px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                            👻 Pemain Ganjil: Bayangan (Clone) Mungkin Muncul
+                        </span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="resetCycleOnly()" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition border border-slate-700" title="Gunakan jika rotasi terasa reset (misal setelah Go Go Box / eliminasi)">
+                        🔁 Reset Siklus
+                    </button>
+                    <button onclick="undoLastFight()" id="btn-undo" disabled class="px-3 py-2 rounded-xl bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-700 text-slate-200 text-xs font-semibold transition flex items-center gap-1 border border-slate-700">
+                        <span>↩️</span> Undo
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kotak Rekomendasi Lawan Berikutnya -->
+            <div id="prediction-box" class="bg-slate-950/75 rounded-xl p-3.5 sm:p-4 border border-slate-800">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span class="text-xs font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-yellow-400 animate-ping"></span>
+                        Kandidat Lawan Berikutnya (Klik Jika Bertemu):
+                    </span>
+                    <span class="text-xs text-slate-400 font-medium" id="pool-info">Pool: 7 Lawan</span>
+                </div>
+
+                <div id="predicted-targets" class="flex flex-wrap gap-2 mt-2">
+                    <!-- Target prediksi dirender lewat JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Daftar 7 Lawan -->
+        <section>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
+                <h3 class="text-sm font-bold text-slate-300 uppercase tracking-wider">Daftar 7 Lawan</h3>
+                <span class="text-xs text-slate-500">Edit nama langsung • Klik "⚔️ Lawan" (atau "👻 Clone" jika bayangan)</span>
+            </div>
+
+            <div id="opponents-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Kartu lawan dirender lewat JS -->
+            </div>
+        </section>
+
+        <!-- Riwayat Pertarungan -->
+        <section class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4">
+            <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5">Riwayat Pertemuan Terakhir</h3>
+            <div id="history-log" class="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+                <span class="text-slate-500 italic">Belum ada pertarungan yang dicatat...</span>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="py-4 text-center text-xs text-slate-500 border-t border-slate-900 mt-auto">
+        MCGG Tracker Pro • Akurasi Siklus & Cooldown 7 Lawan
+    </footer>
+
+    <!-- Modal Konfirmasi Reset -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+            <div class="w-12 h-12 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center text-2xl mb-3">⚠️</div>
+            <h3 class="text-lg font-bold text-white mb-1">Mulai Match Baru?</h3>
+            <p class="text-sm text-slate-400 mb-5">Semua catatan ronde, status eliminasi, dan nama lawan akan di-reset ke awal.</p>
+            <div class="flex items-center justify-end gap-2.5">
+                <button onclick="closeModal('reset-modal')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold transition">Batal</button>
+                <button onclick="executeReset()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition">Ya, Reset Match</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Auto-Scan OCR (Untuk PC / Emulator) -->
+    <div id="ocr-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+                <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                    <span>📷</span> Auto-Deteksi Nama Lawan (OCR)
+                </h3>
+                <button onclick="closeModal('ocr-modal')" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+            </div>
+
+            <div class="text-xs text-slate-300 bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-1.5">
+                <p><strong class="text-cyan-400">Cara Kerja (PC / Laptop + Emulator):</strong></p>
+                <p class="text-slate-400">Pilih jendela game/emulator (*BlueStacks / LDPlayer / Play Games*) saat browser meminta izin berbagi layar. Aplikasi akan membaca teks nama pemain di layar secara otomatis.</p>
+                <p class="text-amber-300/90">⚠️ Catatan HP Android: Browser HP tidak mengizinkan perekaman layar aplikasi lain. Untuk HP Android, gunakan versi Aplikasi Native Kotlin.</p>
+            </div>
+
+            <div class="relative bg-black rounded-xl overflow-hidden border border-slate-800 aspect-video flex items-center justify-center">
+                <video id="ocr-video" autoplay muted playsinline class="w-full h-full object-contain hidden"></video>
+                <span id="ocr-placeholder" class="text-xs text-slate-500">Preview layar game akan muncul di sini</span>
+                <canvas id="ocr-canvas" class="hidden"></canvas>
+            </div>
+
+            <div id="ocr-result-box" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-cyan-400">Teks Terdeteksi dari Layar:</span>
+                    <button onclick="applyDetectedNames()" class="px-2.5 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">
+                        Isi ke Slot Kosong
+                    </button>
+                </div>
+                <div id="ocr-detected-list" class="flex flex-wrap gap-1.5 text-xs"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <span id="ocr-status" class="text-xs text-slate-400">Status: Siap</span>
+                <div class="flex items-center gap-2">
+                    <button id="btn-ocr-start" onclick="startScreenCapture()" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition">
+                        1. Pilih Layar Game
+                    </button>
+                    <button id="btn-ocr-scan" onclick="scanCurrentFrame()" disabled class="px-3.5 py-2 rounded-xl bg-yellow-500 disabled:opacity-40 hover:bg-yellow-400 text-slate-950 text-xs font-bold transition">
+                        2. Scan Nama Sekarang
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Panduan -->
+    <div id="help-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-800">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2"><span>📖</span> Panduan Akurat MCGG</h3>
+                <button onclick="closeModal('help-modal')" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+            </div>
+            <div class="space-y-2.5 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <p><strong>1. Awal Match:</strong> Isi nama/Commander 7 lawan (klik langsung teks namanya untuk mengedit tanpa mengganggu klik).</p>
+                <p><strong>2. Catat Duel PvP:</strong> Tekan <strong>⚔️ Lawan</strong> saat bertarung melawan pemain asli. Jika melawan <strong>Bayangan (Clone)</strong> saat jumlah pemain ganjil, tekan tombol <strong>👻</strong> agar urutan cooldown lawan asli tidak rusak.</p>
+                <p><strong>3. Pemain Gugur:</strong> Tekan <strong>💀 Gugur</strong> saat HP lawan habis. Pool rotasi akan otomatis menyesuaikan dan mereset siklus agar prediksi tetap akurat.</p>
+                <p><strong>4. Pop-Up & Background:</strong> Gunakan tombol <strong>🪟 Pop-up Mengambang</strong> (Chrome/Edge PC) atau aktifkan <strong>Background Timer</strong> agar mendapat auto pop-up notifikasi tiap ronde.</p>
+            </div>
+            <button onclick="closeModal('help-modal')" class="mt-5 w-full py-2.5 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-bold text-sm transition">
+                Mengerti!
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notifikasi -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-800 border border-slate-700 text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm font-medium opacity-0 pointer-events-none transition-opacity duration-300">
+        Notifikasi
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'mcgg_tracker_pro_v2';
+
+        function createDefaultOpponents() {
+            return Array.from({ length: 7 }, (_, i) => ({
+                id: i + 1,
+                name: `Lawan ${i + 1}`,
+                commander: '',
+                fights: 0,
+                lastFoughtRound: 0,
+                eliminated: false
+            }));
+        }
+
+        let state = {
+            round: 1,
+            cycleStartRound: 1,
+            opponents: createDefaultOpponents(),
+            history: [],
+            snapshots: []
+        };
+
+        let pipWindow = null;
+
+        // Escape HTML aman termasuk tanda kutip untuk atribut value=""
+        function escapeHtml(text) {
+            return String(text ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && Array.isArray(parsed.opponents) && parsed.opponents.length === 7) {
+                    state = {
+                        round: Number(parsed.round) || 1,
+                        cycleStartRound: Number(parsed.cycleStartRound) || 1,
+                        opponents: parsed.opponents.map((o, idx) => ({
+                            id: idx + 1,
+                            name: typeof o.name === 'string' && o.name.trim() ? o.name : `Lawan ${idx + 1}`,
+                            commander: typeof o.commander === 'string' ? o.commander : '',
+                            fights: Number(o.fights) || 0,
+                            lastFoughtRound: Number(o.lastFoughtRound) || 0,
+                            eliminated: Boolean(o.eliminated)
+                        })),
+                        history: Array.isArray(parsed.history) ? parsed.history : [],
+                        snapshots: Array.isArray(parsed.snapshots) ? parsed.snapshots : []
+                    };
+                }
+            } catch (err) {
+                console.error('Gagal memuat state:', err);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (err) {
+                console.error('Gagal menyimpan state:', err);
+            }
+        }
+
+        // Snapshot hanya menyimpan data pertandingan (bukan nama yang diedit manual)
+        function pushSnapshot() {
+            state.snapshots.push({
+                round: state.round,
+                cycleStartRound: state.cycleStartRound,
+                history: JSON.parse(JSON.stringify(state.history)),
+                stats: state.opponents.map(o => ({
+                    id: o.id,
+                    fights: o.fights,
+                    lastFoughtRound: o.lastFoughtRound,
+                    eliminated: o.eliminated
+                }))
+            });
+            if (state.snapshots.length > 25) state.snapshots.shift();
+        }
+
+        function undoLastFight() {
+            if (state.snapshots.length === 0) return;
+            const prev = state.snapshots.pop();
+            state.round = prev.round;
+            state.cycleStartRound = prev.cycleStartRound;
+            state.history = prev.history;
+            prev.stats.forEach(s => {
+                const op = state.opponents.find(o => o.id === s.id);
+                if (op) {
+                    op.fights = s.fights;
+                    op.lastFoughtRound = s.lastFoughtRound;
+                    op.eliminated = s.eliminated;
+                }
+            });
+            saveState();
+            renderApp();
+            showToast('↩️ Aksi terakhir dibatalkan (nama lawan tetap tersimpan)');
+        }
+
+        /**
+  
